@@ -141,19 +141,39 @@
       var done = false;
       function end() { if (!done) { done = true; try { onEnd(); } catch (e) {} } }
       if (!('speechSynthesis' in window)) { end(); return; }
+      var s = window.speechSynthesis;
+      var want = lang || 'en-US';
+      var isEn = /^en/i.test(want);
+      var started = false;
+      function go() {
+        if (started) return; started = true;
+        try {
+          s.cancel();
+          var u = new SpeechSynthesisUtterance(text);
+          u.lang = want;
+          u.rate = rate || 0.85;
+          u.pitch = pitch || 1.05;
+          // Arabic (or any non-English text) is never read with an English voice:
+          // without a matching voice we only set u.lang and let the device choose.
+          var v = pickVoice(want);
+          if (!v && isEn) v = voice;
+          if (v) u.voice = v;
+          u.onend = end;
+          u.onerror = end;
+          s.speak(u);
+        } catch (e) { end(); }
+      }
       try {
-        var s = window.speechSynthesis;
-        s.cancel();
-        var u = new SpeechSynthesisUtterance(text);
-        u.lang = lang || 'en-US';
-        u.rate = rate || 0.85;
-        u.pitch = pitch || 1.05;
-        var v = pickVoice(u.lang) || voice;
-        if (v) u.voice = v;
-        u.onend = end;
-        u.onerror = end;
-        s.speak(u);
-      } catch (e) { end(); }
+        var list = s.getVoices() || [];
+        if (!list.length) {
+          // Voices load late on iPhone: wait for them (max 0.8 s) so Arabic gets an Arabic voice.
+          var t = setTimeout(go, 800);
+          var h = function () { try { s.removeEventListener('voiceschanged', h); } catch (e) {} clearTimeout(t); go(); };
+          try { s.addEventListener('voiceschanged', h); } catch (e) { clearTimeout(t); go(); }
+          return;
+        }
+      } catch (e) {}
+      go();
     },
     cancelSpeak: function () { try { window.speechSynthesis.cancel(); } catch (e) {} },
 
