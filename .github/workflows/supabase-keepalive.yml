@@ -1,6 +1,7 @@
-# Keeps the free Supabase project awake (it pauses after about a week with no database use).
-# Runs every day. Sends ONLY the apikey header: a publishable key sent as "Bearer" is rejected
-# by the API gateway before the database is reached, so it never counted as activity.
+# Keeps the free Supabase project awake (it pauses after about a week without real use).
+# Runs every day and calls public.keepalive() (migration 20261216000018), a harmless function
+# that runs a real database query and answers 200. The old ping read a table that anonymous
+# callers may not read, so it only got "permission denied" (401), which did not keep it awake.
 # The run FAILS (red) when Supabase does not answer, so a pause shows up in GitHub at once.
 name: Supabase keep-alive
 
@@ -16,18 +17,17 @@ jobs:
   ping:
     runs-on: ubuntu-latest
     steps:
-      - name: Query the database through the REST API
+      - name: Run a database query through the REST API
         run: |
           K='sb_publishable_UZyxhnY3JoIh6n8xTBvPBg_y55XfHG6'
           U='https://dyjevtdrtoprtbiqbysm.supabase.co'
           ok=0
           for i in 1 2 3; do
-            code=$(curl -s -o body.txt -w '%{http_code}' -H "apikey: $K" "$U/rest/v1/courses?select=id&limit=1")
-            echo "try $i: rest $code $(head -c 200 body.txt)"
+            code=$(curl -s -o body.txt -w '%{http_code}' -X POST -H "apikey: $K" -H 'Content-Type: application/json' -d '{}' "$U/rest/v1/rpc/keepalive")
+            echo "try $i: keepalive $code $(head -c 200 body.txt)"
             if [ "$code" = "200" ]; then ok=1; break; fi
             sleep 20
           done
-          curl -s -o /dev/null -w 'auth health %{http_code}\n' -H "apikey: $K" "$U/auth/v1/health" || true
           if [ "$ok" != "1" ]; then echo "::error::Supabase did not answer 200 - the project may be paused"; exit 1; fi
       - name: Keep this workflow enabled
         uses: liskin/gh-workflow-keepalive@v1
