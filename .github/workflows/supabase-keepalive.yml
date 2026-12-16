@@ -1,1 +1,33 @@
-{"name": "Supabase keep-alive", "on": {"schedule": [{"cron": "17 5 */2 * *"}], "workflow_dispatch": {}}, "permissions": {"actions": "write"}, "jobs": {"ping": {"runs-on": "ubuntu-latest", "steps": [{"name": "Ping Supabase database", "run": "curl -sS -o /dev/null -w 'rest %{http_code}\\n' -H 'apikey: sb_publishable_UZyxhnY3JoIh6n8xTBvPBg_y55XfHG6' -H 'Authorization: Bearer sb_publishable_UZyxhnY3JoIh6n8xTBvPBg_y55XfHG6' 'https://dyjevtdrtoprtbiqbysm.supabase.co/rest/v1/courses?select=id&limit=1'; curl -sS -o /dev/null -w 'auth %{http_code}\\n' -H 'apikey: sb_publishable_UZyxhnY3JoIh6n8xTBvPBg_y55XfHG6' 'https://dyjevtdrtoprtbiqbysm.supabase.co/auth/v1/health'"}, {"name": "Keep this workflow enabled", "uses": "liskin/gh-workflow-keepalive@v1"}]}}}
+# Keeps the free Supabase project awake (it pauses after about a week with no database use).
+# Runs every day. Sends ONLY the apikey header: a publishable key sent as "Bearer" is rejected
+# by the API gateway before the database is reached, so it never counted as activity.
+# The run FAILS (red) when Supabase does not answer, so a pause shows up in GitHub at once.
+name: Supabase keep-alive
+
+on:
+  schedule:
+    - cron: "17 5 * * *"
+  workflow_dispatch: {}
+
+permissions:
+  actions: write
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Query the database through the REST API
+        run: |
+          K='sb_publishable_UZyxhnY3JoIh6n8xTBvPBg_y55XfHG6'
+          U='https://dyjevtdrtoprtbiqbysm.supabase.co'
+          ok=0
+          for i in 1 2 3; do
+            code=$(curl -s -o body.txt -w '%{http_code}' -H "apikey: $K" "$U/rest/v1/courses?select=id&limit=1")
+            echo "try $i: rest $code $(head -c 200 body.txt)"
+            if [ "$code" = "200" ]; then ok=1; break; fi
+            sleep 20
+          done
+          curl -s -o /dev/null -w 'auth health %{http_code}\n' -H "apikey: $K" "$U/auth/v1/health" || true
+          if [ "$ok" != "1" ]; then echo "::error::Supabase did not answer 200 - the project may be paused"; exit 1; fi
+      - name: Keep this workflow enabled
+        uses: liskin/gh-workflow-keepalive@v1
