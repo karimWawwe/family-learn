@@ -207,3 +207,104 @@
     }
   };
 })();
+
+// ---------------------------------------------------------------------------
+// «سجّل بصوتك»: microphone recording and clip playback (window.flVoice).
+// Used from Dart: lib/core/voice/voice_bridge_web.dart
+(function () {
+  'use strict';
+  var rec = null, stream = null, chunks = [], maxTimer = null, wanted = 0;
+  var el = null, unlocked = false, onEndCb = null;
+  // 0.05 s of silence (8 kHz, 16 bit wav).
+  function silence() {
+    var n = 800, b = new Uint8Array(44 + n), v = new DataView(b.buffer), s = '';
+    function w(o, t) { for (var i = 0; i < t.length; i++) b[o + i] = t.charCodeAt(i); }
+    w(0, 'RIFF'); v.setUint32(4, 36 + n, true); w(8, 'WAVEfmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+    v.setUint32(24, 8000, true); v.setUint32(28, 16000, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); w(36, 'data'); v.setUint32(40, n, true);
+    for (var i = 0; i < b.length; i++) s += String.fromCharCode(b[i]);
+    return 'data:audio/wav;base64,' + btoa(s);
+  }
+
+  function emit(cb, type, data) { try { cb(type, data || ''); } catch (e) {} }
+  function release() {
+    clearTimeout(maxTimer);
+    if (stream) { try { stream.getTracks().forEach(function (t) { t.stop(); }); } catch (e) {} }
+    stream = null; rec = null;
+  }
+  // AAC in mp4 first: it plays on iPhone, Android and computers.
+  function pickMime() {
+    var list = ['audio/mp4;codecs=mp4a.40.2', 'audio/mp4', 'audio/webm;codecs=opus', 'audio/webm', 'audio/ogg'];
+    for (var i = 0; i < list.length; i++) {
+      try { if (MediaRecorder.isTypeSupported(list[i])) return list[i]; } catch (e) {}
+    }
+    return '';
+  }
+  function player() {
+    if (!el) { el = new Audio(); el.setAttribute('playsinline', ''); }
+    return el;
+  }
+  function ended() { var f = onEndCb; onEndCb = null; if (f) { try { f(); } catch (e) {} } }
+
+  window.flVoice = {
+    recordSupported: function () {
+      return !!(window.MediaRecorder && navigator.mediaDevices && navigator.mediaDevices.getUserMedia);
+    },
+    start: function (cb) {
+      if (!this.recordSupported()) { emit(cb, 'error', 'not-supported'); return; }
+      this.stopPlay();
+      if (rec) { try { rec.onstop = null; rec.stop(); } catch (e) {} }
+      release();
+      var mine = ++wanted;
+      navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } }).then(function (s) {
+        if (mine !== wanted) { s.getTracks().forEach(function (t) { t.stop(); }); return; }
+        stream = s; chunks = [];
+        var mime = pickMime(), opt = { audioBitsPerSecond: 48000 };
+        if (mime) opt.mimeType = mime;
+        var r;
+        try { r = new MediaRecorder(s, opt); } catch (e) { try { r = new MediaRecorder(s); } catch (e2) { release(); emit(cb, 'error', 'not-supported'); return; } }
+        rec = r;
+        r.ondataavailable = function (ev) { if (ev.data && ev.data.size) chunks.push(ev.data); };
+        r.onerror = function () { release(); emit(cb, 'error', 'record-failed'); };
+        r.onstop = function () {
+          var type = (r.mimeType || mime || 'audio/mp4').split(';')[0];
+          var blob = new Blob(chunks, { type: type });
+          release();
+          if (!blob.size) { emit(cb, 'done', '{}'); return; }
+          var fr = new FileReader();
+          fr.onload = function () {
+            var s64 = String(fr.result);
+            emit(cb, 'done', JSON.stringify({ mime: type, data: s64.slice(s64.indexOf(',') + 1) }));
+          };
+          fr.onerror = function () { emit(cb, 'done', '{}'); };
+          fr.readAsDataURL(blob);
+        };
+        r.start();
+        maxTimer = setTimeout(function () { try { if (rec === r) r.stop(); } catch (e) {} }, 30000);
+        emit(cb, 'started');
+      }).catch(function (e) { release(); emit(cb, 'error', (e && e.name) || 'not-allowed'); });
+    },
+    stop: function () {
+      wanted++;
+      if (rec && rec.state !== 'inactive') { try { rec.stop(); return; } catch (e) {} }
+    },
+    play: function (mime, b64, onEnd) {
+      this.stopPlay();
+      var a = player();
+      onEndCb = onEnd;
+      a.onended = ended; a.onerror = ended;
+      a.src = 'data:' + mime + ';base64,' + b64;
+      try { var p = a.play(); if (p && p.catch) p.catch(function () { if (onEndCb === onEnd) ended(); }); } catch (e) { ended(); }
+    },
+    stopPlay: function () {
+      if (el) { el.onended = null; el.onerror = null; try { el.pause(); } catch (e) {} }
+      ended();
+    },
+    // Call inside a tap so iPhone allows a clip to play a moment later.
+    unlock: function () {
+      if (unlocked || onEndCb) return;
+      var a = player();
+      a.onended = null; a.onerror = null;
+      try { a.src = silence(); var p = a.play(); if (p && p.then) p.then(function () { unlocked = true; }).catch(function () {}); } catch (e) {}
+    }
+  };
+})();
