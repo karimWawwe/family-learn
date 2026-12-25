@@ -129,6 +129,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byIcon(Icons.menu));
     await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(find.text('Family dashboard'), 200, scrollable: find.byType(Scrollable).last);
     expect(find.text('Family dashboard'), findsOneWidget);
     await tester.ensureVisible(find.text('Family dashboard'));
     await tester.pumpAndSettle();
@@ -146,6 +147,7 @@ void main() {
     await _typePin(tester, '1234');
     await tester.tap(find.byIcon(Icons.menu));
     await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(find.text('Settings'), 200, scrollable: find.byType(Scrollable).last);
     expect(find.text('Family dashboard'), findsNothing);
     expect(find.text('Shop'), findsOneWidget);
   });
@@ -203,6 +205,7 @@ void main() {
 
     await tester.tap(find.byIcon(Icons.menu));
     await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(find.text('Settings'), 200, scrollable: find.byType(Scrollable).last);
     expect(find.text('Family dashboard'), findsNothing);
     expect(find.text('Switch profile'), findsNothing);
   });
