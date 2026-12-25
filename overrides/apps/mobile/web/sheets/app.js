@@ -80,18 +80,18 @@ function stage(g,op,k,v=0,n=10){const f=rng(g*1e6+OPS.findIndex(o=>o[0]===op)*1e
  const out=[],seen=new Set();for(let t=0;out.length<n&&t<4000;t++){const x=STAGES[g][op][k][1](f);if(!seen.has(x.key)){seen.add(x.key);out.push(x)}}return out}
 // ---------------------------------------------------------------- page
 if(typeof document!=='undefined'){
-const $=i=>document.getElementById(i),gp=new URLSearchParams(location.search).get('g'),only=gp==='3'||gp==='6'?+gp:0;
+const $=i=>document.getElementById(i),gp=new URLSearchParams(location.search).get('g'),only=gp==='3'||gp==='6'?+gp:0,sb=new URLSearchParams(location.search).get('s'),SHOW=OPS.filter(o=>sb==='ar'?o[0]==='ar':sb==='math'?o[0]!=='ar':true),pick=x=>SHOW.some(o=>o[0]===mem['op'+x])?mem['op'+x]:SHOW[0][0];
 const KEY='fl_sheets_v1';let mem={};try{mem=JSON.parse(localStorage.getItem(KEY))||{}}catch(e){}
 const put=()=>{try{localStorage.setItem(KEY,JSON.stringify(mem))}catch(e){}};
-mem.done=mem.done||{};let g=only||(mem.g===6?6:3),op=OPS.some(o=>o[0]===mem['op'+g])?mem['op'+g]:'sub',k=0,vr=0,show=false;
-const EN={t:'Practice sheets',st:'Stage',dn:', done',s1:'Show answer',h1:'Hide answer',sa:'Show all answers',ha:'Hide all answers',nw:'New numbers',f:'Finished this stage',fd:'✓ Stage finished',nx:'Next stage'},AR={t:'شيتات التمارين',st:'المرحلة',dn:'، تمت',s1:'أظهر الإجابة',h1:'أخفِ الإجابة',sa:'أظهر كل الإجابات',ha:'أخفِ كل الإجابات',nw:'',f:'خلصت المرحلة',fd:'✓ المرحلة تمت',nx:'المرحلة التالية'},L=()=>op==='ar'?AR:EN,nm=x=>NAMES[x][op==='ar'?0:1];
+mem.done=mem.done||{};let g=only||(mem.g===6?6:3),op=pick(g),k=0,vr=0,show=false;
+const EN={t:sb==='math'?'Math sheets':'Practice sheets',st:'Stage',dn:', done',s1:'Show answer',h1:'Hide answer',sa:'Show all answers',ha:'Hide all answers',nw:'New numbers',f:'Finished this stage',fd:'✓ Stage finished',nx:'Next stage'},AR={t:sb==='ar'?'شيتات العربي':'شيتات التمارين',st:'المرحلة',dn:'، تمت',s1:'أظهر الإجابة',h1:'أخفِ الإجابة',sa:'أظهر كل الإجابات',ha:'أخفِ كل الإجابات',nw:'',f:'خلصت المرحلة',fd:'✓ المرحلة تمت',nx:'المرحلة التالية'},L=()=>op==='ar'?AR:EN,nm=x=>NAMES[x][op==='ar'?0:1];
 const count=()=>op==='ar'?ARABIC[g].length:10,id=(i=k)=>`${g}-${op}-${i+1}`;
 const first=()=>{for(let i=0;i<count();i++)if(!mem.done[id(i)])return i;return 0};k=first();
 const btn=c=>`<button class="tg" aria-pressed="${show}">${show?L().h1:L().s1}</button>`;
-function draw(){mem.g=g;mem['op'+g]=op;put();document.body.dataset.op=op;document.documentElement.dir=op==='ar'?'rtl':'ltr';document.documentElement.lang=op==='ar'?'ar':'en';
+function draw(){mem.g=g;if(SHOW.length>1)mem['op'+g]=op;put();document.body.dataset.op=op;document.documentElement.dir=op==='ar'?'rtl':'ltr';document.documentElement.lang=op==='ar'?'ar':'en';
  $('ttl').textContent=only?L().t:L().t+': '+nm(g);
  $('who').hidden=!!only;$('who').innerHTML=only?'':[3,6].map(x=>`<button data-g="${x}" class="${x===g?'on':''}" aria-pressed="${x===g}">${nm(x)}</button>`).join('');
- $('ops').innerHTML=OPS.map(o=>`<button data-o="${o[0]}" class="${o[0]===op?'on':''}" aria-pressed="${o[0]===op}"><b>${o[1]}</b>${o[2]}</button>`).join('');
+ $('ops').hidden=SHOW.length<2;$('ops').style.gridTemplateColumns=`repeat(${SHOW.length},minmax(0,1fr))`;$('ops').innerHTML=SHOW.map(o=>`<button data-o="${o[0]}" class="${o[0]===op?'on':''}" aria-pressed="${o[0]===op}"><b>${o[1]}</b>${o[2]}</button>`).join('');
  $('st').innerHTML=Array.from({length:count()},(_,i)=>`<button data-k="${i}" aria-label="${L().st} ${i+1}${mem.done[id(i)]?L().dn:''}" class="${i===k?'on':''} ${mem.done[id(i)]?'dn':''}">${i+1}</button>`).join('');
  const o=OPS.find(x=>x[0]===op),ar=op==='ar',a=ar&&ARABIC[g][k];
  $('h').textContent=`${L().st} ${k+1}: ${ar?a.t:STAGES[g][op][k][0]}`;$('n').textContent=ar?a.n:`${o[3]}. Solve on paper first, then show the answer and check.`;
@@ -100,7 +100,7 @@ function draw(){mem.g=g;mem['op'+g]=op;put();document.body.dataset.op=op;documen
  $('g').innerHTML=it.map((x,i)=>`<section class="c ${show?'s':''}"><div class="t"><b>${i+1}</b>${btn()}</div>${x.html}<div class="y a">${x.why}</div></section>`).join('');lab()}
 function lab(){const c=[...document.querySelectorAll('.c')];show=c.length>0&&c.every(e=>e.classList.contains('s'));$('all').textContent=show?L().ha:L().sa;$('all').setAttribute('aria-pressed',show);$('dn').textContent=mem.done[id()]?L().fd:L().f;$('nx').hidden=k>=count()-1}
 const set=(c,on)=>{c.classList.toggle('s',on);const b=c.querySelector('.tg');b.textContent=on?L().h1:L().s1;b.setAttribute('aria-pressed',on)};
-$('who').onclick=e=>{const b=e.target.closest('[data-g]');if(b){g=+b.dataset.g;op=mem['op'+g]||'sub';k=first();vr=0;show=false;draw()}};
+$('who').onclick=e=>{const b=e.target.closest('[data-g]');if(b){g=+b.dataset.g;op=pick(g);k=first();vr=0;show=false;draw()}};
 $('ops').onclick=e=>{const b=e.target.closest('[data-o]');if(b){op=b.dataset.o;k=first();vr=0;show=false;draw()}};
 const goTo=i=>{k=i;vr=0;show=false;draw()};
 $('st').onclick=e=>{const b=e.target.closest('[data-k]');if(b)goTo(+b.dataset.k)};
