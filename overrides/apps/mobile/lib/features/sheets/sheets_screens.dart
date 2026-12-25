@@ -8,10 +8,14 @@ import '../../domain/models.dart';
 import '../../state/session.dart';
 import 'sheets_view_stub.dart' if (dart.library.js_interop) 'sheets_view_web.dart' as view;
 
-// "شيتات التمارين": 40 maths stages per grade (10 each of - + x ÷) and Arabic
-// sheets, with show / hide answers. The page itself is web/sheets/index.html.
+// Practice sheets with show / hide answers. The Arabic sheets sit with the Arabic
+// lessons and the maths sheets (10 stages each of - + x ÷) with the maths games.
+// The page itself is web/sheets/index.html (s=ar | s=math).
 
-const sheetsRoute = '/sheets';
+const arabicSheetsRoute = '/sheets/arabic';
+const mathSheetsRoute = '/sheets/math';
+
+enum SheetsSubject { arabic, math }
 
 /// Which grade's sheets a profile sees: '3', '6', or 'all' for the parent.
 String sheetsGradeFor(LearnerProfile? p) {
@@ -22,47 +26,64 @@ String sheetsGradeFor(LearnerProfile? p) {
 }
 
 class SheetsScreen extends ConsumerWidget {
-  const SheetsScreen({super.key});
+  const SheetsScreen({super.key, required this.subject});
+
+  final SheetsSubject subject;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final g = sheetsGradeFor(ref.watch(currentProfileProvider));
     return AccountScaffold(
-      title: context.s.isArabic ? 'تمارين الحساب والعربي' : 'Math & Arabic practice sheets',
-      body: view.buildSheetsView('sheets/index.html?g=$g&v=1'),
+      title: _sheetsTitle(subject, context.s.isArabic),
+      body: view.buildSheetsView('sheets/index.html?s=${subject == SheetsSubject.arabic ? 'ar' : 'math'}&g=$g&v=3'),
     );
   }
 }
 
-/// Card on the home screen.
-class SheetsHomeCard extends StatelessWidget {
-  const SheetsHomeCard({super.key});
+String _sheetsTitle(SheetsSubject s, bool ar) => s == SheetsSubject.arabic
+    ? (ar ? 'شيتات العربي' : 'Arabic sheets')
+    : (ar ? 'شيتات الماث' : 'Math sheets');
+
+/// Entry card: Arabic sheets or maths sheets.
+class SheetsCard extends StatelessWidget {
+  const SheetsCard({super.key, required this.subject, this.padding = const EdgeInsets.fromLTRB(16, 0, 16, 12)});
+
+  final SheetsSubject subject;
+  final EdgeInsets padding;
 
   @override
   Widget build(BuildContext context) {
     final ar = context.s.isArabic;
+    final arabic = subject == SheetsSubject.arabic;
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+      padding: padding,
       child: InkWell(
         borderRadius: BorderRadius.circular(24),
-        onTap: () => context.push(sheetsRoute),
+        onTap: () => context.push(arabic ? arabicSheetsRoute : mathSheetsRoute),
         child: Ink(
           padding: const EdgeInsets.all(18),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(24),
-            gradient: const LinearGradient(colors: [Color(0xFF7A2BBF), Color(0xFF0B5CC4)]),
+            gradient: LinearGradient(
+              colors: arabic
+                  ? const [Color(0xFF0B6E4F), Color(0xFF00707C)]
+                  : const [Color(0xFF7A2BBF), Color(0xFF0B5CC4)],
+            ),
           ),
           child: Row(
             children: [
-              const Text('📝', style: TextStyle(fontSize: 42)),
+              Text(arabic ? '📝' : '🧮', style: const TextStyle(fontSize: 42)),
               const SizedBox(width: 14),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(ar ? 'شيتات التمارين' : 'Practice sheets',
+                    Text(_sheetsTitle(subject, ar),
                         style: const TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.w900)),
-                    Text(ar ? '40 مرحلة حساب وتمارين عربي، والإجابات بضغطة' : '40 math stages and Arabic, answers on tap',
+                    Text(
+                        arabic
+                            ? (ar ? 'تمارين عربي، والإجابات بضغطة' : 'Arabic exercises, answers on tap')
+                            : (ar ? '40 مرحلة: − + × ÷ والإجابات بضغطة' : '40 stages: − + × ÷, answers on tap'),
                         style: const TextStyle(color: Colors.white)),
                   ],
                 ),
