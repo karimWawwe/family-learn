@@ -38,6 +38,13 @@ class ParentVoice {
     return _keys!;
   }
 
+  /// False when it is already known that there is no recording (answers at once,
+  /// so the device voice can still start inside the tap on iPhone).
+  bool mayHave(LitLang lang, String text) {
+    final k = _keys;
+    return k == null || k.contains(voiceKey(langCode(lang), text));
+  }
+
   /// Fetches the clip ahead of time (so a tap plays at once).
   Future<VoiceClip?> prefetch(LitLang lang, String text) async {
     final k = voiceKey(langCode(lang), text);
