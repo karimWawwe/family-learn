@@ -127,7 +127,7 @@ void main() {
     await _signInAsParent(tester);
     await tester.tap(find.text('Kareem'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('More'));
+    await tester.tap(find.byIcon(Icons.menu));
     await tester.pumpAndSettle();
     expect(find.text('Family dashboard'), findsOneWidget);
     await tester.ensureVisible(find.text('Family dashboard'));
@@ -144,7 +144,7 @@ void main() {
     await tester.tap(find.text('Omar'));
     await tester.pumpAndSettle();
     await _typePin(tester, '1234');
-    await tester.tap(find.text('More'));
+    await tester.tap(find.byIcon(Icons.menu));
     await tester.pumpAndSettle();
     expect(find.text('Family dashboard'), findsNothing);
     expect(find.text('Shop'), findsOneWidget);
@@ -158,6 +158,8 @@ void main() {
     final dir = Directionality.of(tester.element(find.byType(NavigationBar)));
     expect(dir, TextDirection.rtl);
     expect(find.text('مهمة اليوم'), findsOneWidget);
+    // English heading on top, the Arabic translation under it.
+    expect(tester.getTopLeft(find.text("Today's mission")).dy, lessThan(tester.getTopLeft(find.text('مهمة اليوم')).dy));
   });
 
   testWidgets('maths sheets sit with maths on the home screen, Arabic sheets inside the Arabic section', (tester) async {
@@ -199,7 +201,7 @@ void main() {
     await _typePin(tester, '1234');
     expect(find.text("Today's mission"), findsOneWidget);
 
-    await tester.tap(find.text('More'));
+    await tester.tap(find.byIcon(Icons.menu));
     await tester.pumpAndSettle();
     expect(find.text('Family dashboard'), findsNothing);
     expect(find.text('Switch profile'), findsNothing);
@@ -210,7 +212,7 @@ void main() {
     await _signInAsParent(tester);
     await tester.tap(find.text('Yassin'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('تعلّم')); // Yassin's app is in Arabic
+    await tester.tap(find.byIcon(Icons.map_outlined)); // Yassin's app is in Arabic
     await tester.pumpAndSettle();
     expect(find.text('English - Grades 1-4'), findsOneWidget);
     expect(find.text('Long a: ai and ay'), findsOneWidget);
