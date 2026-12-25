@@ -1,7 +1,7 @@
 'use strict';
 // Family Learn - printable-style practice sheets (maths stages are generated, Arabic is in content.js).
 const NAMES={3:['الصف الثالث','Primary 3'],6:['الصف السادس','Primary 6']};
-const OPS=[['sub','−','Subtract','Subtraction'],['add','+','Add','Addition'],['mul','×','Multiply','Multiplication'],['div','÷','Divide','Division'],['ar','ع','العربي','']];
+const OPS=[['sub','−','Subtract','Subtraction','الطرح'],['add','+','Add','Addition','الجمع'],['mul','×','Multiply','Multiplication','الضرب'],['div','÷','Divide','Division','القسمة'],['ar','ع','Arabic','','العربي']];
 // ---------------------------------------------------------------- helpers
 const rng=s=>()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
 const gcd=(a,b)=>b?gcd(b,a%b):a,lcm=(a,b)=>a/gcd(a,b)*b;
@@ -88,13 +88,15 @@ const EN={t:sb==='math'?'Math sheets':'Practice sheets',st:'Stage',dn:', done',s
 const count=()=>op==='ar'?ARABIC[g].length:10,id=(i=k)=>`${g}-${op}-${i+1}`;
 const first=()=>{for(let i=0;i<count();i++)if(!mem.done[id(i)])return i;return 0};k=first();
 const btn=c=>`<button class="tg" aria-pressed="${show}">${show?L().h1:L().s1}</button>`;
+const two=(en,ar)=>`<span class="en">${en}</span><span class="tr" lang="ar">${ar}</span>`;
 function draw(){mem.g=g;if(SHOW.length>1)mem['op'+g]=op;put();document.body.dataset.op=op;document.documentElement.dir=op==='ar'?'rtl':'ltr';document.documentElement.lang=op==='ar'?'ar':'en';
- $('ttl').textContent=only?L().t:L().t+': '+nm(g);
+ const hd=sb==='ar'?['Arabic sheets','شيتات العربي']:sb==='math'?['Math sheets','شيتات الماث']:['Practice sheets','شيتات التمارين'];
+ $('ttl').innerHTML=two(...(only?hd:[`${hd[0]}: ${NAMES[g][1]}`,`${hd[1]}: ${NAMES[g][0]}`]));
  $('who').hidden=!!only;$('who').innerHTML=only?'':[3,6].map(x=>`<button data-g="${x}" class="${x===g?'on':''}" aria-pressed="${x===g}">${nm(x)}</button>`).join('');
- $('ops').hidden=SHOW.length<2;$('ops').style.gridTemplateColumns=`repeat(${SHOW.length},minmax(0,1fr))`;$('ops').innerHTML=SHOW.map(o=>`<button data-o="${o[0]}" class="${o[0]===op?'on':''}" aria-pressed="${o[0]===op}"><b>${o[1]}</b>${o[2]}</button>`).join('');
+ $('ops').hidden=SHOW.length<2;$('ops').style.gridTemplateColumns=`repeat(${SHOW.length},minmax(0,1fr))`;$('ops').innerHTML=SHOW.map(o=>`<button data-o="${o[0]}" class="${o[0]===op?'on':''}" aria-pressed="${o[0]===op}"><b>${o[1]}</b>${two(o[2],o[4])}</button>`).join('');
  $('st').innerHTML=Array.from({length:count()},(_,i)=>`<button data-k="${i}" aria-label="${L().st} ${i+1}${mem.done[id(i)]?L().dn:''}" class="${i===k?'on':''} ${mem.done[id(i)]?'dn':''}">${i+1}</button>`).join('');
  const o=OPS.find(x=>x[0]===op),ar=op==='ar',a=ar&&ARABIC[g][k];
- $('h').textContent=`${L().st} ${k+1}: ${ar?a.t:STAGES[g][op][k][0]}`;$('n').textContent=ar?a.n:`${o[3]}. Solve on paper first, then show the answer and check.`;
+ {const t=ar?[toEn(a.t),a.t]:[STAGES[g][op][k][0],toAr(STAGES[g][op][k][0])];$('h').innerHTML=two(`Stage ${k+1}: ${t[0]}`,`المرحلة ${k+1}: ${t[1]}`)}$('n').textContent=ar?a.n:`${o[3]}. Solve on paper first, then show the answer and check.`;
  $('nw').hidden=ar;$('nw').textContent=L().nw;$('nx').textContent=L().nx;$('ps').hidden=!(a&&a.p);$('ps').textContent=a&&a.p||'';
  const it=ar?a.q.map(([q,ops,an,why])=>({html:`<div class="q">${q}</div>${ops?`<div class="op">${ops.map(x=>`<span>${x}</span>`).join('')}</div>`:''}<div><span class="an">${an}</span></div>`,why})):stage(g,op,k,vr);
  $('g').innerHTML=it.map((x,i)=>`<section class="c ${show?'s':''}"><div class="t"><b>${i+1}</b>${btn()}</div>${x.html}<div class="y a">${x.why}</div></section>`).join('');lab()}
