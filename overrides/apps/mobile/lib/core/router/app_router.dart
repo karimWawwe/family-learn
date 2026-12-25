@@ -24,6 +24,7 @@ import '../../features/math/times_screens.dart';
 import '../../features/speak_game/speak_game_screens.dart';
 import '../../features/eng_unit/eng_unit_screens.dart';
 import '../../features/literacy/literacy_screens.dart';
+import '../../features/sheets/sheets_screens.dart';
 import '../../features/shell/main_shell.dart';
 import '../../features/vocab/vocab_screens.dart';
 import '../../domain/account.dart';
@@ -230,6 +231,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: Routes.parentVoice, builder: (_, __) => const VoiceRecordScreen()),
       GoRoute(path: Routes.speak, builder: (_, __) => const SpeakGameHomeScreen()),
       GoRoute(path: engUnitRoute, builder: (_, __) => const EngUnitHomeScreen()),
+      GoRoute(path: sheetsRoute, builder: (_, __) => const SheetsScreen()),
       GoRoute(path: literacyRoute, builder: (_, __) => const LiteracyHomeScreen()),
       GoRoute(
         path: '/literacy/lesson/:id',
