@@ -7,6 +7,7 @@ import '../../core/router/app_router.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/account_widgets.dart';
 import '../../core/widgets/common.dart';
+import '../../core/widgets/bi_text.dart';
 import '../../domain/learning.dart';
 import '../../domain/models.dart';
 import '../../state/learning.dart';
@@ -81,7 +82,7 @@ class _KidHome extends ConsumerWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text('${s.t('hello')} ${profile.displayName}!', style: context.text.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
+                      BiText(s.b('hello').replaceAll('\n', ' ${profile.displayName}!\n'), style: context.text.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
                       Text(s.f('level', [wallet.level]), style: context.text.bodyMedium),
                     ],
                   ),
@@ -112,7 +113,7 @@ class _KidHome extends ConsumerWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(s.t('todaysMission'), style: context.text.titleLarge?.copyWith(color: context.colors.onPrimary, fontWeight: FontWeight.w800)),
+                    BiText(s.b('todaysMission'), style: context.text.titleLarge?.copyWith(color: context.colors.onPrimary, fontWeight: FontWeight.w800)),
                     const SizedBox(height: 4),
                     Text(s.f('minutesOfGoal', [doneMin, totalMin]), style: TextStyle(color: context.colors.onPrimary)),
                     const SizedBox(height: 12),
@@ -197,7 +198,7 @@ class _ProHome extends ConsumerWidget {
     final doneMin = wallet.minutesToday;
 
     return AccountScaffold(
-      title: '${s.t('goodMorning')}, ${profile.displayName}',
+      title: s.b('goodMorning').replaceFirst('\n', ', ${profile.displayName}\n'),
       actions: [
         if (profile.isParent)
           IconButton(tooltip: s.t('parentDashboard'), icon: const Icon(Icons.family_restroom), onPressed: () => context.push(Routes.parent)),
@@ -231,7 +232,7 @@ class _ProHome extends ConsumerWidget {
           const EngUnitHomeCard(),
           TodayPlanSection(profile: profile, kid: false),
           SectionTitle(
-            s.t('reviewToday'),
+            s.b('reviewToday'),
             trailing: TextButton(onPressed: () => context.go(Routes.review), child: Text(s.f('reviewDue', [due]))),
           ),
           Padding(
@@ -289,7 +290,7 @@ class _SpeakGameCard extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(ar ? 'ألعاب النطق' : 'Speaking games',
+                    BiText(bi('Speaking games', 'ألعاب النطق'),
                         style: const TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.w900)),
                     Text(ar ? 'اقرأ الكلمة بصوتك واجمع النجوم ⭐' : 'Say the word out loud and win stars ⭐',
                         style: const TextStyle(color: Colors.white)),
@@ -331,7 +332,7 @@ class _BedtimeCard extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(ar ? 'حكاية قبل النوم' : 'Bedtime stories',
+                    BiText(bi('Bedtime stories', 'حكاية قبل النوم'),
                         style: const TextStyle(color: Color(0xFFFFE9B0), fontSize: 20, fontWeight: FontWeight.w900)),
                     Text(ar ? 'قصص هادئة عن الأخلاق وقصص الأنبياء 🕌' : 'Calm stories about values and the prophets 🕌',
                         style: const TextStyle(color: Color(0xFFD9DBF2))),
@@ -366,7 +367,7 @@ class _MathGamesRow extends StatelessWidget {
                 children: [
                   Text(emoji, style: const TextStyle(fontSize: 32)),
                   const SizedBox(height: 4),
-                  Text(title, style: const TextStyle(color: Colors.white, fontSize: 17, fontWeight: FontWeight.w900)),
+                  BiText(title, style: const TextStyle(color: Colors.white, fontSize: 17, fontWeight: FontWeight.w900)),
                   Text(sub, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white, fontSize: 13)),
                 ],
               ),
@@ -379,10 +380,10 @@ class _MathGamesRow extends StatelessWidget {
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            card('✖️', ar ? 'جدول الضرب' : 'Times tables', ar ? 'العب واجمع النجوم' : 'Play and win stars',
+            card('✖️', bi('Times tables', 'جدول الضرب'), ar ? 'العب واجمع النجوم' : 'Play and win stars',
                 const [Color(0xFF7C4DFF), Color(0xFF3A86FF)], Routes.mathTimes),
             const SizedBox(width: 12),
-            card('⏰', ar ? 'تعلّم الوقت' : 'Telling the time', ar ? 'اقرأ الساعة واضبط العقارب' : 'Read clocks, set the hands',
+            card('⏰', bi('Telling the time', 'تعلّم الوقت'), ar ? 'اقرأ الساعة واضبط العقارب' : 'Read clocks, set the hands',
                 const [Color(0xFF2EC4B6), Color(0xFF3A86FF)], Routes.mathClock),
           ],
         ),
