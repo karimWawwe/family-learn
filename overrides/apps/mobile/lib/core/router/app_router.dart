@@ -10,7 +10,6 @@ import '../../features/learn/learn_screens.dart';
 import '../../features/onboarding/onboarding_screens.dart';
 import '../../features/parent/family_admin_screens.dart';
 import '../../features/parent/parent_screens.dart';
-import '../../features/parent/voice_record_screen.dart';
 import '../../features/placement/placement_screens.dart';
 import '../../features/plan/plan_widgets.dart';
 import '../../features/profiles/profile_screens.dart';
@@ -228,7 +227,7 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (_, st) => BedtimeStoryScreen(key: ValueKey(st.uri.toString()), storyId: st.pathParameters['id']!),
       ),
       GoRoute(path: Routes.parentFollow, builder: (_, __) => const ParentFollowScreen()),
-      GoRoute(path: Routes.parentVoice, builder: (_, __) => const VoiceRecordScreen()),
+      // «سجّل بصوتك»: add the route back when features/parent/voice_record_screen.dart is uploaded.
       GoRoute(path: Routes.speak, builder: (_, __) => const SpeakGameHomeScreen()),
       GoRoute(path: engUnitRoute, builder: (_, __) => const EngUnitHomeScreen()),
       GoRoute(path: sheetsRoute, builder: (_, __) => const SheetsScreen()),
