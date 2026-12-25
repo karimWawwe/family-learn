@@ -139,11 +139,12 @@ class _KidHome extends ConsumerWidget {
             ),
           ),
           const LiteracyHomeCard(),
-          const SheetsHomeCard(),
+          // Maths together: sheets, times tables, clock. The Arabic sheets are in LiteracyHomeCard's Arabic tab.
+          const SheetsCard(subject: SheetsSubject.math),
+          const _MathGamesRow(),
           const EngUnitHomeCard(),
           const _SpeakGameCard(),
           const _BedtimeCard(),
-          const _MathGamesRow(),
           WeakSkillsChips(profileId: profile.id),
         ],
        ),
@@ -223,7 +224,10 @@ class _ProHome extends ConsumerWidget {
             ),
           ),
           const SizedBox(height: 12),
-          if (profile.isParent) const SheetsHomeCard(),
+          if (profile.isParent) ...const [
+            SheetsCard(subject: SheetsSubject.arabic),
+            SheetsCard(subject: SheetsSubject.math),
+          ],
           const EngUnitHomeCard(),
           TodayPlanSection(profile: profile, kid: false),
           SectionTitle(
