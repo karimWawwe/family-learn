@@ -8,6 +8,7 @@ import '../../core/l10n/app_strings.dart';
 import '../../core/speech/speech_engine.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/account_widgets.dart';
+import '../../core/widgets/bi_text.dart';
 import '../../data/literacy/handwriting_reader.dart';
 import '../../domain/account.dart';
 import '../../domain/ar_speech.dart';
@@ -75,7 +76,7 @@ class LiteracyHomeCard extends ConsumerWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(ar ? 'القراءة والكتابة' : 'Reading & writing',
+                    BiText(bi('Reading & writing', 'القراءة والكتابة'),
                         style: const TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w900)),
                     const SizedBox(height: 2),
                     Text(
@@ -113,7 +114,7 @@ class LiteracyHomeScreen extends ConsumerWidget {
     return DefaultTabController(
       length: tracks.length,
       child: AccountScaffold(
-        title: ar ? 'القراءة والكتابة — ${p.displayName}' : 'Reading & writing — ${p.displayName}',
+        title: bi('Reading & writing — ${p.displayName}', 'القراءة والكتابة — ${p.displayName}'),
         body: Column(
           children: [
             TabBar(
@@ -208,7 +209,7 @@ class _TrackView extends ConsumerWidget {
             if (isAr) const SheetsCard(subject: SheetsSubject.arabic, padding: EdgeInsets.only(top: 12)),
             for (final u in track.units) ...[
               const SizedBox(height: 18),
-              Text('${u.emoji}  ${u.title(lang)}', style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 18)),
+              BiText(bi('${u.emoji}  ${u.titleEn}', u.titleAr), style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 18)),
               const SizedBox(height: 8),
               for (var i = 0; i < u.lessons.length; i++) _LessonTile(lesson: u.lessons[i], open: st.isOpen(u, i), stars: st.starsOf(u.lessons[i].id)),
             ],
@@ -386,7 +387,7 @@ class _LiteracyLessonScreenState extends ConsumerState<LiteracyLessonScreen> {
   Widget build(BuildContext context) {
     final lang = _lang;
     final isAr = lang == LitLang.ar;
-    final title = _isReview ? (isAr ? 'مراجعة الأخطاء' : 'Review mistakes') : (_lesson?.title ?? '');
+    final title = _isReview ? bi('Review mistakes', 'مراجعة الأخطاء') : (_lesson?.title ?? '');
     Widget body;
     if (!_ready) {
       body = const Center(child: CircularProgressIndicator());
@@ -1282,7 +1283,7 @@ class _LiteracyReportCardState extends ConsumerState<LiteracyReportCard> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(ar ? '📖 القراءة والكتابة (عربي وإنجليزي)' : '📖 Reading & writing (Arabic and English)',
+              BiText(bi('📖 Reading & writing (Arabic and English)', 'القراءة والكتابة (عربي وإنجليزي)'),
                   style: context.text.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
               const SizedBox(height: 8),
               if (async.hasError)
@@ -1344,7 +1345,7 @@ class _LiteracyReportCardState extends ConsumerState<LiteracyReportCard> {
                     Text(ar ? 'لم يبدأ بعد.' : 'Not started yet.', style: TextStyle(color: context.colors.onSurfaceVariant)),
                 ],
                 const SizedBox(height: 14),
-                Text(ar ? 'أخطاء تحتاج إلى مراجعة' : 'Mistakes to review', style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
+                BiText(bi('Mistakes to review', 'أخطاء تحتاج إلى مراجعة'), style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
                 const SizedBox(height: 4),
                 if (mistakes.isEmpty)
                   Text(ar ? 'لا توجد أخطاء حاليًا 👍' : 'No open mistakes 👍', style: TextStyle(color: context.colors.onSurfaceVariant)),
