@@ -17,6 +17,7 @@ import '../../state/literacy.dart';
 import '../../state/session.dart';
 import '../../state/speak_game.dart' show speechEngineProvider;
 import '../../state/voice.dart';
+import '../sheets/sheets_screens.dart';
 import '../speak_game/pronunciation.dart';
 
 // «القراءة والكتابة» — a page for every child: letters and sounds, building
@@ -204,6 +205,7 @@ class _TrackView extends ConsumerWidget {
                 ],
               ),
             ),
+            if (isAr) const SheetsCard(subject: SheetsSubject.arabic, padding: EdgeInsets.only(top: 12)),
             for (final u in track.units) ...[
               const SizedBox(height: 18),
               Text('${u.emoji}  ${u.title(lang)}', style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 18)),
