@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../core/l10n/app_strings.dart';
 import '../../core/widgets/account_widgets.dart';
+import '../../core/widgets/bi_text.dart';
 import '../../domain/models.dart';
 import '../../state/session.dart';
 import 'sheets_view_stub.dart' if (dart.library.js_interop) 'sheets_view_web.dart' as view;
@@ -34,15 +35,14 @@ class SheetsScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final g = sheetsGradeFor(ref.watch(currentProfileProvider));
     return AccountScaffold(
-      title: _sheetsTitle(subject, context.s.isArabic),
-      body: view.buildSheetsView('sheets/index.html?s=${subject == SheetsSubject.arabic ? 'ar' : 'math'}&g=$g&v=3'),
+      title: _sheetsTitle(subject),
+      body: view.buildSheetsView('sheets/index.html?s=${subject == SheetsSubject.arabic ? 'ar' : 'math'}&g=$g&v=4'),
     );
   }
 }
 
-String _sheetsTitle(SheetsSubject s, bool ar) => s == SheetsSubject.arabic
-    ? (ar ? 'شيتات العربي' : 'Arabic sheets')
-    : (ar ? 'شيتات الماث' : 'Math sheets');
+String _sheetsTitle(SheetsSubject s) =>
+    s == SheetsSubject.arabic ? bi('Arabic sheets', 'شيتات العربي') : bi('Math sheets', 'شيتات الماث');
 
 /// Entry card: Arabic sheets or maths sheets.
 class SheetsCard extends StatelessWidget {
@@ -78,7 +78,7 @@ class SheetsCard extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(_sheetsTitle(subject, ar),
+                    BiText(_sheetsTitle(subject),
                         style: const TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.w900)),
                     Text(
                         arabic
