@@ -231,7 +231,8 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: Routes.parentVoice, builder: (_, __) => const VoiceRecordScreen()),
       GoRoute(path: Routes.speak, builder: (_, __) => const SpeakGameHomeScreen()),
       GoRoute(path: engUnitRoute, builder: (_, __) => const EngUnitHomeScreen()),
-      GoRoute(path: sheetsRoute, builder: (_, __) => const SheetsScreen()),
+      GoRoute(path: arabicSheetsRoute, builder: (_, __) => const SheetsScreen(subject: SheetsSubject.arabic)),
+      GoRoute(path: mathSheetsRoute, builder: (_, __) => const SheetsScreen(subject: SheetsSubject.math)),
       GoRoute(path: literacyRoute, builder: (_, __) => const LiteracyHomeScreen()),
       GoRoute(
         path: '/literacy/lesson/:id',
