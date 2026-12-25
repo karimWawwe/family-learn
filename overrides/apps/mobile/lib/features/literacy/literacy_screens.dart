@@ -16,6 +16,7 @@ import '../../state/account.dart';
 import '../../state/literacy.dart';
 import '../../state/session.dart';
 import '../../state/speak_game.dart' show speechEngineProvider;
+import '../../state/voice.dart';
 import '../speak_game/pronunciation.dart';
 
 // «القراءة والكتابة» — a page for every child: letters and sounds, building
@@ -289,6 +290,7 @@ class _LiteracyLessonScreenState extends ConsumerState<LiteracyLessonScreen> {
   @override
   void initState() {
     super.initState();
+    unawaited(ref.read(parentVoiceProvider).keys()); // know early which lines have a recording
     if (!_isReview) {
       final l = litLessonById(widget.lessonId ?? '');
       _lesson = l;
@@ -453,6 +455,17 @@ class _LiteracyLessonScreenState extends ConsumerState<LiteracyLessonScreen> {
   }
 }
 
+/// Plays the parent's own recording of [text] when there is one.
+/// Returns null when the screen closed or the reading was stopped meanwhile.
+Future<bool?> _playParentVoice(ParentVoice voice, LitLang lang, String text, bool Function() active) async {
+  voice.bridge.unlock(); // still inside the tap
+  final clip = await voice.prefetch(lang, text).timeout(const Duration(seconds: 4), onTimeout: () => null);
+  if (!active()) return null;
+  if (clip == null) return false;
+  await voice.bridge.play(clip);
+  return true;
+}
+
 // ============================================================ story
 class _StoryView extends ConsumerStatefulWidget {
   const _StoryView({required this.lesson, required this.onDone});
@@ -466,36 +479,52 @@ class _StoryView extends ConsumerStatefulWidget {
 class _StoryViewState extends ConsumerState<_StoryView> {
   int? _reading;
   bool _stop = false;
+  int _run = 0;
   late final SpeechEngine _engine;
+  late final ParentVoice _voiceOf;
+
+  void _silence() {
+    _stop = true;
+    _run++;
+    _engine.stopSpeaking();
+    _voiceOf.stop();
+  }
 
   @override
   void initState() {
     super.initState();
     _engine = ref.read(speechEngineProvider);
+    _voiceOf = ref.read(parentVoiceProvider);
   }
 
   @override
   void dispose() {
-    _stop = true;
     try {
-      _engine.stopSpeaking();
+      _silence();
     } catch (_) {}
     super.dispose();
   }
 
   Future<void> _read(int from, {bool all = false}) async {
     final engine = _engine;
+    _silence();
     engine.unlockAudio();
     _stop = false;
+    final run = _run;
+    bool active() => mounted && !_stop && run == _run;
     final lang = widget.lesson.lang;
     for (var i = from; i < widget.lesson.story.length; i++) {
-      if (_stop || !mounted) break;
+      if (!active()) break;
       setState(() => _reading = i);
-      await engine.speak(lang == LitLang.ar ? arSpeechFor(widget.lesson.story[i]) : widget.lesson.story[i],
-          lang: _voice(lang), rate: lang == LitLang.ar ? 0.85 : 0.85, pitch: 1.0);
+      final line = widget.lesson.story[i];
+      final own = _voiceOf.mayHave(lang, line) ? await _playParentVoice(_voiceOf, lang, line, active) : false;
+      if (own == null) break;
+      if (!own) {
+        await engine.speak(lang == LitLang.ar ? arSpeechFor(line) : line, lang: _voice(lang), rate: 0.85, pitch: 1.0);
+      }
       if (!all) break;
     }
-    if (mounted) setState(() => _reading = null);
+    if (mounted && run == _run) setState(() => _reading = null);
   }
 
   @override
@@ -543,8 +572,7 @@ class _StoryViewState extends ConsumerState<_StoryView> {
               onPressed: _reading == null
                   ? () => _read(0, all: true)
                   : () {
-                      _stop = true;
-                      _engine.stopSpeaking();
+                      _silence();
                       setState(() => _reading = null);
                     },
               icon: Icon(_reading == null ? Icons.volume_up_rounded : Icons.stop_rounded),
@@ -553,8 +581,7 @@ class _StoryViewState extends ConsumerState<_StoryView> {
             FilledButton.icon(
               style: FilledButton.styleFrom(backgroundColor: color),
               onPressed: () {
-                _stop = true;
-                _engine.stopSpeaking();
+                _silence();
                 widget.onDone();
               },
               icon: const Icon(Icons.quiz_rounded),
@@ -582,6 +609,8 @@ class _ExerciseView extends ConsumerStatefulWidget {
 
 class _ExerciseViewState extends ConsumerState<_ExerciseView> {
   late final SpeechEngine _engine;
+  late final ParentVoice _voiceOf;
+  int _run = 0;
   late final List<String> _options;
   late final List<String> _tiles;
   final List<int> _picked = []; // indexes into _tiles (build)
@@ -609,6 +638,7 @@ class _ExerciseViewState extends ConsumerState<_ExerciseView> {
   void initState() {
     super.initState();
     _engine = ref.read(speechEngineProvider);
+    _voiceOf = ref.read(parentVoiceProvider);
     _handMode = true; // dictation (Arabic and English): write by hand by default
     _options = litShuffled(ex.options, widget.task.id);
     _tiles = litShuffled(ex.tiles, '${widget.task.id}t');
@@ -628,13 +658,21 @@ class _ExerciseViewState extends ConsumerState<_ExerciseView> {
     try {
       _engine.cancel();
       _engine.stopSpeaking();
+      _voiceOf.stop();
     } catch (_) {}
     _typed.dispose();
     super.dispose();
   }
 
   Future<void> _play({bool slow = false}) async {
+    final run = ++_run;
+    _engine.stopSpeaking();
+    _voiceOf.stop();
     _engine.unlockAudio();
+    if (_voiceOf.mayHave(lang, ex.spoken)) {
+      final own = await _playParentVoice(_voiceOf, lang, ex.spoken, () => mounted && run == _run);
+      if (own != false) return;
+    }
     await _engine.speak(isAr ? arSpeechFor(ex.spoken) : ex.spoken,
         lang: _voice(lang), rate: slow ? (isAr ? 0.55 : 0.5) : (isAr ? 0.8 : 0.8), pitch: 1.0);
   }
@@ -660,7 +698,9 @@ class _ExerciseViewState extends ConsumerState<_ExerciseView> {
     }
     if (!_engine.recognitionSupported) return;
     _engine.unlockAudio();
+    _run++;
     _engine.stopSpeaking();
+    _voiceOf.stop();
     setState(() {
       _listening = true;
       _heard = '';
